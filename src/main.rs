@@ -542,7 +542,8 @@ impl CompositionRoot {
                 &self.paths.shim_root(),
                 &self.executable,
             ))
-            .with_config_path(config_path);
+            .with_config_path(config_path)
+            .with_program_paths(&self.programs);
         LauncherCommand::new(self.launcher_prefix(), handoff)
     }
 

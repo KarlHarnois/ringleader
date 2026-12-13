@@ -10,7 +10,7 @@ use super::built_in_skill::BuiltInSkill;
 use super::handoff_contents::HandoffContents;
 use super::ringleader_shim::RingleaderShim;
 use crate::adapters::config_file::toml_config_source::TomlConfigSource;
-use crate::adapters::host::process_environment::ProcessEnvironment;
+use crate::adapters::host::process_environment::{ProcessEnvironment, ProgramPaths};
 use crate::adapters::host::process_table::ProcessTable;
 use crate::application::ports::AgentLaunch;
 
@@ -23,6 +23,7 @@ pub struct AgentHandoff {
     skill: Option<BuiltInSkill>,
     shim: Option<RingleaderShim>,
     config_path: Option<PathBuf>,
+    programs: Option<ProgramPaths>,
 }
 
 impl AgentHandoff {
@@ -46,6 +47,7 @@ impl AgentHandoff {
             skill: None,
             shim: None,
             config_path: None,
+            programs: None,
         }
     }
 
@@ -66,6 +68,13 @@ impl AgentHandoff {
     pub fn with_config_path(self, config_path: &Path) -> Self {
         Self {
             config_path: Some(config_path.to_path_buf()),
+            ..self
+        }
+    }
+
+    pub fn with_program_paths(self, programs: &ProgramPaths) -> Self {
+        Self {
+            programs: Some(programs.clone()),
             ..self
         }
     }
@@ -94,23 +103,28 @@ impl AgentHandoff {
     }
 
     fn assignments_for(&self, launch: &AgentLaunch) -> Vec<(String, String)> {
-        let assigns_its_own = launch
-            .env_assignments()
-            .iter()
-            .any(|(name, _)| name == TomlConfigSource::PATH_VARIABLE);
-        let config = self
-            .config_path
-            .iter()
-            .filter(|_| !assigns_its_own)
-            .map(|path| {
-                (
-                    TomlConfigSource::PATH_VARIABLE.to_string(),
-                    path.to_string_lossy().into_owned(),
-                )
-            });
-        config
-            .chain(launch.env_assignments().iter().cloned())
+        let own = launch.env_assignments();
+        self.launcher_assignments()
+            .filter(|(name, _)| !own.iter().any(|(set, _)| set == name))
+            .chain(own.iter().cloned())
             .collect()
+    }
+
+    fn launcher_assignments(&self) -> impl Iterator<Item = (String, String)> + '_ {
+        let config = self.config_path.iter().map(|path| {
+            (
+                TomlConfigSource::PATH_VARIABLE.to_string(),
+                path.to_string_lossy().into_owned(),
+            )
+        });
+        let programs =
+            self.programs
+                .iter()
+                .flat_map(ProgramPaths::variables)
+                .map(|(variable, program)| {
+                    (variable.to_string(), program.to_string_lossy().into_owned())
+                });
+        config.chain(programs)
     }
 
     fn offering_shim(&self, contents: HandoffContents) -> HandoffContents {
@@ -301,6 +315,17 @@ mod tests {
         fn handed(&self, pairs: &[(&str, &str)], launch: &AgentLaunch) -> HandoffContents {
             let path = self.handoff(pairs).write(launch).unwrap();
             AgentHandoff::take(&path).unwrap()
+        }
+
+        fn pinned_programs() -> ProgramPaths {
+            let pinned = [
+                ("RINGLEADER_TMUX", "/nix/store/example-tmux/bin/tmux"),
+                ("RINGLEADER_GIT", "/nix/store/example-git/bin/git"),
+            ]
+            .map(|(name, value)| (OsString::from(name), OsString::from(value)));
+            let (programs, _) =
+                ProcessEnvironment::new(pinned.to_vec(), None).split_program_paths();
+            programs
         }
 
         fn pair(name: &str, value: &str) -> (OsString, OsString) {
@@ -620,6 +645,43 @@ mod tests {
                 "RINGLEADER_CONFIG",
                 "/config/own.toml"
             )]
+        );
+    }
+
+    #[test]
+    fn a_session_reaches_the_tmux_and_git_of_the_ringleader_that_launched_it() {
+        let fixture = HandoffFixture::new();
+        let handoff = fixture
+            .handoff(&[])
+            .with_program_paths(&HandoffFixture::pinned_programs());
+
+        let contents = HandoffFixture::written(&handoff, &HandoffFixture::launch(&[]));
+
+        assert_eq!(
+            contents.explicit(),
+            [
+                HandoffFixture::pair("RINGLEADER_TMUX", "/nix/store/example-tmux/bin/tmux"),
+                HandoffFixture::pair("RINGLEADER_GIT", "/nix/store/example-git/bin/git"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_program_path_the_agent_sets_itself_wins() {
+        let fixture = HandoffFixture::new();
+        let handoff = fixture
+            .handoff(&[])
+            .with_program_paths(&HandoffFixture::pinned_programs());
+        let launch = HandoffFixture::launch_setting("RINGLEADER_TMUX", "/opt/example/tmux");
+
+        let contents = HandoffFixture::written(&handoff, &launch);
+
+        assert_eq!(
+            contents.explicit(),
+            [
+                HandoffFixture::pair("RINGLEADER_GIT", "/nix/store/example-git/bin/git"),
+                HandoffFixture::pair("RINGLEADER_TMUX", "/opt/example/tmux"),
+            ]
         );
     }
 
