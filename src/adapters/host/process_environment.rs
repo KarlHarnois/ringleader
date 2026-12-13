@@ -162,9 +162,14 @@ impl ProgramPaths {
     }
 
     pub fn assignments(&self) -> [OsString; 2] {
+        self.variables()
+            .map(|(variable, program)| Self::assignment(variable, program))
+    }
+
+    pub fn variables(&self) -> [(&'static str, &OsStr); 2] {
         [
-            Self::assignment(ProcessEnvironment::TMUX_PROGRAM, &self.tmux),
-            Self::assignment(ProcessEnvironment::GIT_PROGRAM, &self.git),
+            (ProcessEnvironment::TMUX_PROGRAM, &self.tmux),
+            (ProcessEnvironment::GIT_PROGRAM, &self.git),
         ]
     }
 
