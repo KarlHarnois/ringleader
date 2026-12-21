@@ -29,10 +29,6 @@ impl SessionState {
         )
     }
 
-    pub fn needs_a_screen_read(self) -> bool {
-        self == SessionState::AwaitingPermission
-    }
-
     pub fn allows_restart(self) -> bool {
         matches!(self, SessionState::Exited | SessionState::Stopped)
     }
@@ -66,16 +62,6 @@ mod tests {
             .collect();
 
         assert_eq!(running, [Working, Waiting, AwaitingPermission]);
-    }
-
-    #[test]
-    fn only_awaiting_permission_needs_a_screen_read() {
-        let read_from_the_screen: Vec<SessionState> = SessionState::ALL
-            .into_iter()
-            .filter(|state| state.needs_a_screen_read())
-            .collect();
-
-        assert_eq!(read_from_the_screen, [AwaitingPermission]);
     }
 
     #[test]

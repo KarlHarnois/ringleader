@@ -78,6 +78,7 @@ impl HelpView {
     const FINDER_ACTION: &'static str = "find a session by name and switch to it while attached";
     const MENU_ACTION: &'static str = "open the session menu while attached";
     const FIRST_SPINNER_TICK: u64 = 0;
+    const STATE_THE_TABLE_NEVER_SHOWS: SessionState = SessionState::AwaitingPermission;
     const PULL_REQUEST_SYMBOL: &'static str = "#n";
     const CLOSE_HINT: &'static str = "? Esc q close";
 
@@ -182,7 +183,7 @@ impl HelpView {
     fn state_legend(theme: &Theme) -> Legend {
         let shown = SessionState::ALL
             .into_iter()
-            .filter(|state| !state.needs_a_screen_read());
+            .filter(|&state| state != Self::STATE_THE_TABLE_NEVER_SHOWS);
         let entries = shown.map(|state| {
             let indicator = StateIndicator::new(state, Self::FIRST_SPINNER_TICK);
             LegendEntry::new(indicator.glyph(), indicator.style(theme), state.label())
