@@ -1268,6 +1268,31 @@ mod tests {
             let error = Cli::try_parse_from(arguments).unwrap_err();
             Cli::exit_code_for(&error)
         }
+
+        fn help_text(arguments: &[&str]) -> String {
+            let help = Cli::try_parse_from(arguments).unwrap_err();
+            help.render().to_string()
+        }
+    }
+
+    #[test]
+    fn list_help_describes_every_state_by_its_label() {
+        let help = ParseFixture::help_text(&["ringleader", "list", "--help"]);
+
+        for state in crate::domain::SessionState::ALL {
+            assert!(
+                help.contains(&format!("\n  {:<12}", state.label())),
+                "list --help does not describe {}",
+                state.label()
+            );
+        }
+    }
+
+    #[test]
+    fn send_help_documents_the_refusal_exit_code() {
+        let help = ParseFixture::help_text(&["ringleader", "send", "--help"]);
+
+        assert!(help.contains("Exits 3 and types nothing"));
     }
 
     #[test]
