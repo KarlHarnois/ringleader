@@ -46,7 +46,7 @@ impl AgentDialog {
         let asked = above[dialog_top..options_start]
             .iter()
             .rfind(|line| line.contains(Self::QUESTION_MARK));
-        Some(asked.unwrap_or(&above[selected]))
+        Some(asked.map_or_else(|| self.unmarked(above[selected]), |line| *line))
     }
 
     fn options_start(&self, through_selected: &[&str]) -> usize {
@@ -58,8 +58,11 @@ impl AgentDialog {
     }
 
     fn is_first_option(&self, line: &str) -> bool {
-        let unmarked = line.strip_prefix(self.selected_option).unwrap_or(line);
-        unmarked.starts_with(self.first_option)
+        self.unmarked(line).starts_with(self.first_option)
+    }
+
+    fn unmarked<'a>(&self, line: &'a str) -> &'a str {
+        line.strip_prefix(self.selected_option).unwrap_or(line)
     }
 
     fn is_top_border(&self, line: &str) -> bool {
@@ -138,7 +141,7 @@ mod tests {
 
         assert_eq!(
             AgentDialog::question_on(screen).as_deref(),
-            Some("❯ 1. Default")
+            Some("1. Default")
         );
     }
 
