@@ -8,7 +8,8 @@ use crate::application::ports::{
     ServerConfig, ServerState, SessionSpec,
 };
 use crate::domain::{
-    AgentPane, HotKey, KeyBindings, SessionMetadata, SessionObservation, SessionSize, TmuxAddress,
+    AgentPane, HotKey, KeyBindings, PermissionPrompt, SessionMetadata, SessionObservation,
+    SessionSize, TmuxAddress,
 };
 use crate::test_support::{CallHooks, Deadline, Gate};
 
@@ -35,6 +36,7 @@ struct MultiplexerState {
     caller_in_own_pane: bool,
     caller_in_other_tmux: bool,
     captures: HashMap<String, String>,
+    permission_prompts: HashMap<String, PermissionPrompt>,
     failures: HashMap<&'static str, MultiplexerError>,
     failed_create_still_creates: bool,
     attached: Vec<AttachTarget>,
@@ -85,6 +87,7 @@ impl FakeMultiplexer {
                 caller_in_own_pane: false,
                 caller_in_other_tmux: false,
                 captures: HashMap::new(),
+                permission_prompts: HashMap::new(),
                 failures: HashMap::new(),
                 failed_create_still_creates: false,
                 attached: Vec::new(),
@@ -140,6 +143,15 @@ impl FakeMultiplexer {
             state
                 .captures
                 .insert(tmux_name.to_string(), text.to_string())
+        });
+        self
+    }
+
+    pub fn with_permission_prompt(self, tmux_name: &str, line: &str) -> Self {
+        self.edit(|state| {
+            state
+                .permission_prompts
+                .insert(tmux_name.to_string(), PermissionPrompt::new(line))
         });
         self
     }
@@ -542,6 +554,14 @@ impl Multiplexer for FakeMultiplexer {
     fn agent_at_prompt(&self, tmux_name: &str) -> Result<bool, MultiplexerError> {
         self.call("agent_at_prompt", tmux_name)?;
         Ok(self.edit(|state| state.prompt_answer(tmux_name)))
+    }
+
+    fn permission_prompt(
+        &self,
+        tmux_name: &str,
+    ) -> Result<Option<PermissionPrompt>, MultiplexerError> {
+        self.call("permission_prompt", tmux_name)?;
+        Ok(self.edit(|state| state.permission_prompts.get(tmux_name).cloned()))
     }
 
     fn ensure_shell_window(

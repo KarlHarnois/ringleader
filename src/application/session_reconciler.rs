@@ -73,7 +73,11 @@ impl<'a> SessionReconciler<'a> {
 
     fn managed_row(&self, session: Session, observation: &SessionObservation) -> SessionSummary {
         let state = self.classifier.classify(Some(observation), self.now);
-        SessionSummary::managed(session, state, observation.attached())
+        let row = SessionSummary::managed(session, state, observation.attached());
+        match observation.permission_prompt() {
+            Some(permission_prompt) => row.with_permission_prompt(permission_prompt.clone()),
+            None => row,
+        }
     }
 
     fn pair_mismatch(

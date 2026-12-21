@@ -1,0 +1,40 @@
+[38;2;215;119;87m▝▜[48;2;0;0;0m█████[49m█▀[39m  [38;2;153;153;153mOpus 5.5 with medium effort · Claude Ultra[39m
+[38;2;215;119;87m ▝▝   ▝▝ [39m  [38;2;153;153;153m/repos/example-project[39m
+
+
+[38;2;80;80;80m[48;2;55;55;55m❯ [38;2;255;255;255mRun the shell command: touch hello.txt[39m
+
+[49m  [38;2;153;153;153mRan [1m1[0m[38;2;153;153;153m shell command [39m
+[38;2;153;153;153m  ⎿  Interrupted · What should Claude do instead?[39m
+
+[38;2;153;153;153m✻[39m [38;2;153;153;153mChurned for 1s · done 8:27 PM[39m
+
+[38;2;80;80;80m[48;2;55;55;55m❯ [38;2;255;255;255mCreate a file named notes.md containing the word hi. Use your Write tool.[39m
+[49m
+[38;2;255;107;128m●[39m [1mWrite[0m(]8;id=1hhzmk4;file:///repos/example-project/notes.md\notes.md]8;;\)
+[38;2;153;153;153m  ⎿  [38;2;80;80;80mUser rejected write to [1mnotes.md[0m
+     [2m[38;2;248;248;242m 1 hi[0m
+
+[38;2;153;153;153m✻[39m [38;2;153;153;153mCogitated for 2s · done 8:28 PM[39m
+
+[38;2;80;80;80m[48;2;55;55;55m❯ [38;2;255;255;255mReply with the single word: done[39m
+
+[38;2;255;255;255m[49m●[39m done
+
+[38;2;153;153;153m✻[39m [38;2;153;153;153mCrunched for 3s · done 8:28 PM[39m
+
+[38;2;80;80;80m[48;2;55;55;55m❯ [38;2;255;255;255mUse your AskUserQuestion tool to ask me whether I prefer tabs or spaces. Do nothing else.[39m
+[38;2;153;153;153m[49m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+[38;2;0;0;0m[48;2;177;185;249m ☐ Indentation [39m[49m
+
+[1m[38;2;255;255;255mDo you prefer tabs or spaces for indentation?[0m
+
+[38;2;177;185;249m❯[39m [38;2;153;153;153m1.[39m [38;2;177;185;249mTabs[39m
+     [38;2;153;153;153mIndent with tab characters.[39m
+  [38;2;153;153;153m2.[39m Spaces
+     [38;2;153;153;153mIndent with space characters.[39m
+  [38;2;153;153;153m3. Type something.[39m
+[38;2;153;153;153m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+[39m  4. Chat about this
+
+[38;2;153;153;153mEnter to select · ↑/↓ to navigate · Esc to cancel[39m

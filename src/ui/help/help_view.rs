@@ -180,7 +180,10 @@ impl HelpView {
     }
 
     fn state_legend(theme: &Theme) -> Legend {
-        let entries = SessionState::ALL.iter().map(|&state| {
+        let shown = SessionState::ALL
+            .into_iter()
+            .filter(|state| !state.needs_a_screen_read());
+        let entries = shown.map(|state| {
             let indicator = StateIndicator::new(state, Self::FIRST_SPINNER_TICK);
             LegendEntry::new(indicator.glyph(), indicator.style(theme), state.label())
         });

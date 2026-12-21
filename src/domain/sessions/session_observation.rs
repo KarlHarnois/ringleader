@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use super::permission_prompt::PermissionPrompt;
 use super::session::TmuxAddress;
 use super::session_metadata::SessionMetadata;
 
@@ -9,6 +10,7 @@ pub struct SessionObservation {
     created_at: u64,
     agent_pane: Option<AgentPane>,
     metadata: Option<SessionMetadata>,
+    permission_prompt: Option<PermissionPrompt>,
 }
 
 impl SessionObservation {
@@ -18,6 +20,7 @@ impl SessionObservation {
             created_at,
             agent_pane: None,
             metadata: None,
+            permission_prompt: None,
         }
     }
 
@@ -31,6 +34,13 @@ impl SessionObservation {
     pub fn with_metadata(self, metadata: SessionMetadata) -> Self {
         Self {
             metadata: Some(metadata),
+            ..self
+        }
+    }
+
+    pub fn with_permission_prompt(self, permission_prompt: PermissionPrompt) -> Self {
+        Self {
+            permission_prompt: Some(permission_prompt),
             ..self
         }
     }
@@ -61,6 +71,14 @@ impl SessionObservation {
 
     pub fn metadata(&self) -> Option<&SessionMetadata> {
         self.metadata.as_ref()
+    }
+
+    pub fn permission_prompt(&self) -> Option<&PermissionPrompt> {
+        self.permission_prompt.as_ref()
+    }
+
+    pub fn shows_a_live_agent(&self) -> bool {
+        self.metadata.is_some() && !self.pane_dead()
     }
 
     pub fn pane_dead(&self) -> bool {

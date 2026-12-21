@@ -77,7 +77,7 @@ Never put a secret into a handoff prompt: the prompt lands in the agent's transc
 
 ## Send a prompt to an existing session
 
-1. Find the target in the `result.sessions` of `ringleader list --json`. If its `state` is neither `working` nor `waiting`, tell the user and stop.
+1. Find the target in the `result.sessions` of `ringleader list --json`. If its `state` is `prompt`, its agent waits on a permission prompt: tell the user the entry's `prompt` line and stop. If its `state` is neither `working` nor `waiting`, tell the user and stop.
 2. If the target is the current session, stop: a prompt sent there types into this agent's own prompt box.
 3. Write the handoff prompt, per Write a handoff prompt.
 4. Run this command. If the shell tool takes a timeout, give the command at least 90 seconds. The command waits for the target's agent to reach its prompt.
@@ -115,5 +115,5 @@ Never put a secret into a handoff prompt: the prompt lands in the agent's transc
 
 - Under `--json`, a command that fails as a whole prints the envelope on standard output. Read the top-level `error.code` and `error.message` there instead of stderr. A batch command that fails for one name instead holds that name's `error` in `result.results`. A note can still print on standard error.
 - On exit code 1, read stderr. If stderr says the agent has no `plan_args`, rerun the command once without `--plan`. Then tell the user the session started in build mode. Otherwise, report stderr and stop.
-- On exit code 3, read stderr. If stderr says the name already exists as a session, branch, or worktree, rerun the command once with another name. Otherwise, report stderr and stop. Stderr names the conflict, such as a held lock, a stopped session, or an agent away from its prompt.
+- On exit code 3, read stderr. If stderr says the name already exists as a session, branch, or worktree, rerun the command once with another name. Otherwise, report stderr and stop. Stderr names the conflict, such as a held lock, a stopped session, an agent on a permission prompt, or an agent away from its prompt.
 - If a rerun fails too, report its stderr and stop.

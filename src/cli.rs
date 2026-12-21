@@ -76,7 +76,10 @@ pub struct Cli {
 
 #[derive(Debug, Subcommand)]
 enum CliCommand {
-    #[command(about = "List every session with its state and diff")]
+    #[command(
+        about = "List every session with its state and diff",
+        after_help = "States:\n  working     the agent is busy\n  waiting     the agent waits at its input prompt\n  prompt      the agent waits on a permission prompt or another dialog that asks a choice; --json gives the dialog's question in the session's `prompt` field\n  exited      the agent exited\n  stopped     the session has no tmux session, restart resumes it\n  unmanaged   a tmux session Ringleader did not record"
+    )]
     List(ListArgs),
     #[command(about = "Create a session in a new worktree or the main checkout")]
     New(NewArgs),
@@ -84,7 +87,10 @@ enum CliCommand {
     Delete(DeleteArgs),
     #[command(about = "Attach to a session")]
     Attach(NameArgs),
-    #[command(about = "Type a prompt into a running session's agent and submit it")]
+    #[command(
+        about = "Type a prompt into a running session's agent and submit it",
+        after_help = "Exits 3 and types nothing if the session is stopped or exited, if its agent waits on a permission prompt (state `prompt` in `ringleader list`), or if its agent stays away from its input prompt."
+    )]
     Send(SendArgs),
     #[command(about = "Rename a session and the branch made for it")]
     Rename(RenameArgs),

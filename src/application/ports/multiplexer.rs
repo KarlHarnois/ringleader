@@ -3,7 +3,9 @@ use std::path::{Path, PathBuf};
 use thiserror::Error;
 
 use super::agent_launch::AgentLaunch;
-use crate::domain::{KeyBindings, SessionMetadata, SessionObservation, SessionSize};
+use crate::domain::{
+    KeyBindings, PermissionPrompt, SessionMetadata, SessionObservation, SessionSize,
+};
 
 pub trait Multiplexer: Send + Sync {
     fn socket(&self) -> PathBuf;
@@ -34,6 +36,10 @@ pub trait Multiplexer: Send + Sync {
     fn type_if_ready(&self, tmux_name: &str, lines: &[String]) -> Result<(), MultiplexerError>;
     fn submit_when_ready(&self, tmux_name: &str, prompt: &str) -> Result<(), MultiplexerError>;
     fn agent_at_prompt(&self, tmux_name: &str) -> Result<bool, MultiplexerError>;
+    fn permission_prompt(
+        &self,
+        tmux_name: &str,
+    ) -> Result<Option<PermissionPrompt>, MultiplexerError>;
     fn ensure_shell_window(
         &self,
         tmux_name: &str,

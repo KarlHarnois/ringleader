@@ -3,6 +3,7 @@ use std::process::Command;
 use std::thread;
 use std::time::Duration;
 
+use super::agent_dialog::AgentDialog;
 use super::client_size_fit::ClientSizeFit;
 use super::private_server::PrivateServer;
 use super::tmux_agent_input::{InputError, TmuxAgentInput};
@@ -21,7 +22,9 @@ use crate::application::ports::{
     AgentLaunch, AttachTarget, ClientView, Multiplexer, MultiplexerError, ReturnRequest,
     ServerConfig, ServerState, SessionSpec,
 };
-use crate::domain::{KeyBindings, SessionMetadata, SessionObservation, SessionSize};
+use crate::domain::{
+    KeyBindings, PermissionPrompt, SessionMetadata, SessionObservation, SessionSize,
+};
 
 pub struct TmuxMultiplexer {
     tmux: TmuxCommand,
@@ -399,6 +402,15 @@ impl Multiplexer for TmuxMultiplexer {
         let pane = self.required_agent_pane(tmux_name)?;
         let input = TmuxAgentInput::new(&self.tmux, Duration::ZERO);
         Ok(input.is_ready(&pane)?)
+    }
+
+    fn permission_prompt(
+        &self,
+        tmux_name: &str,
+    ) -> Result<Option<PermissionPrompt>, MultiplexerError> {
+        let screen = self.capture_pane(tmux_name)?;
+        let question = AgentDialog::question_on(&screen);
+        Ok(question.map(|line| PermissionPrompt::new(&line)))
     }
 
     fn ensure_shell_window(

@@ -1,3 +1,4 @@
+pub mod agent_screens;
 pub mod call_hooks;
 pub mod cli_harness;
 pub mod deadline;
@@ -16,6 +17,7 @@ pub mod tmux_test_server;
 pub mod ui_harness;
 pub mod unserializable_value;
 
+pub use agent_screens::AgentScreens;
 pub use call_hooks::CallHooks;
 pub use cli_harness::{CapturedWriter, CliHarness};
 pub use deadline::Deadline;

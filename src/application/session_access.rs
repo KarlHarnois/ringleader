@@ -61,6 +61,7 @@ impl SessionAccess {
         Self::refuse_blank(prompt)?;
         Self::refuse_unless_agent_runs(row)?;
         let session = row.session();
+        self.refuse_permission_prompt(session)?;
         match self
             .multiplexer
             .submit_when_ready(session.tmux_name(), prompt)
@@ -233,6 +234,18 @@ impl SessionAccess {
             "session {} is {}, restart it before sending it a prompt",
             row.session().name(),
             row.state().label()
+        )))
+    }
+
+    fn refuse_permission_prompt(&self, session: &Session) -> Result<(), ServiceError> {
+        let Some(permission_prompt) = self.multiplexer.permission_prompt(session.tmux_name())?
+        else {
+            return Ok(());
+        };
+        Err(ServiceError::Conflict(format!(
+            "session {} waits on a permission prompt, \"{}\", answer it in the session before sending a prompt",
+            session.name(),
+            permission_prompt.line()
         )))
     }
 

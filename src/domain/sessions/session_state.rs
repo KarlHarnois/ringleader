@@ -2,15 +2,17 @@
 pub enum SessionState {
     Working,
     Waiting,
+    AwaitingPermission,
     Exited,
     Stopped,
     Unmanaged,
 }
 
 impl SessionState {
-    pub const ALL: [SessionState; 5] = [
+    pub const ALL: [SessionState; 6] = [
         SessionState::Working,
         SessionState::Waiting,
+        SessionState::AwaitingPermission,
         SessionState::Exited,
         SessionState::Stopped,
         SessionState::Unmanaged,
@@ -21,7 +23,14 @@ impl SessionState {
     }
 
     pub fn runs_agent(self) -> bool {
-        matches!(self, SessionState::Working | SessionState::Waiting)
+        matches!(
+            self,
+            SessionState::Working | SessionState::Waiting | SessionState::AwaitingPermission
+        )
+    }
+
+    pub fn needs_a_screen_read(self) -> bool {
+        self == SessionState::AwaitingPermission
     }
 
     pub fn allows_restart(self) -> bool {
@@ -36,6 +45,7 @@ impl SessionState {
         match self {
             SessionState::Working => "working",
             SessionState::Waiting => "waiting",
+            SessionState::AwaitingPermission => "prompt",
             SessionState::Exited => "exited",
             SessionState::Stopped => "stopped",
             SessionState::Unmanaged => "unmanaged",
@@ -49,13 +59,23 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_working_and_waiting_run_the_agent() {
+    fn only_working_waiting_and_awaiting_permission_run_the_agent() {
         let running: Vec<SessionState> = SessionState::ALL
             .into_iter()
             .filter(|state| state.runs_agent())
             .collect();
 
-        assert_eq!(running, [Working, Waiting]);
+        assert_eq!(running, [Working, Waiting, AwaitingPermission]);
+    }
+
+    #[test]
+    fn only_awaiting_permission_needs_a_screen_read() {
+        let read_from_the_screen: Vec<SessionState> = SessionState::ALL
+            .into_iter()
+            .filter(|state| state.needs_a_screen_read())
+            .collect();
+
+        assert_eq!(read_from_the_screen, [AwaitingPermission]);
     }
 
     #[test]
@@ -104,13 +124,27 @@ mod tests {
 
         assert_eq!(
             labels,
-            ["working", "waiting", "exited", "stopped", "unmanaged"]
+            [
+                "working",
+                "waiting",
+                "prompt",
+                "exited",
+                "stopped",
+                "unmanaged"
+            ]
         );
     }
 
     #[test]
     fn states_sort_by_display_priority() {
-        let mut states = vec![Unmanaged, Stopped, Waiting, Exited, Working];
+        let mut states = vec![
+            Unmanaged,
+            Stopped,
+            AwaitingPermission,
+            Waiting,
+            Exited,
+            Working,
+        ];
 
         states.sort();
 

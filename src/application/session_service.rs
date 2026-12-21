@@ -216,6 +216,12 @@ impl SessionService {
         Ok(self.reconcile()?.into_summaries())
     }
 
+    pub fn observe_with_permission_prompts(&mut self) -> Result<Vec<SessionSummary>, ServiceError> {
+        self.refresh_entries()?;
+        let observations = self.monitor.observe_all_with_permission_prompts()?;
+        Ok(self.reconcile_with(observations).into_summaries())
+    }
+
     pub fn observe_and_record(&mut self) -> Result<Vec<SessionSummary>, ServiceError> {
         let reconciliation = self.reconcile()?;
         if reconciliation.changed() && self.read_only_reason().is_none() {
