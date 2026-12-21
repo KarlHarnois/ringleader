@@ -1,0 +1,38 @@
+
+
+❯ Run the shell command: touch hello.txt
+
+  Ran 1 shell command
+  ⎿  Interrupted · What should Claude do instead?
+
+✻ Churned for 1s · done 8:27 PM
+
+❯ Create a file named notes.md containing the word hi. Use your Write tool.
+
+● Write(notes.md)
+  ⎿  User rejected write to notes.md
+      1 hi
+
+✻ Cogitated for 2s · done 8:28 PM
+
+❯ Reply with the single word: done
+
+● done
+
+✻ Crunched for 3s · done 8:28 PM
+
+❯ Use your AskUserQuestion tool to ask me whether I prefer tabs or spaces. Do nothing else.
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ ☐ Indentation
+
+Do you prefer tabs or spaces for indentation?
+
+❯ 1. Tabs
+     Indent with tab characters.
+  2. Spaces
+     Indent with space characters.
+  3. Type something.
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  4. Chat about this
+
+Enter to select · ↑/↓ to navigate · Esc to cancel
