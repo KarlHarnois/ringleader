@@ -1,3 +1,4 @@
+use super::permission_prompt::PermissionPrompt;
 use super::session::Session;
 use super::session_metadata::SessionMetadata;
 use super::session_state::SessionState;
@@ -12,6 +13,7 @@ pub struct SessionSummary {
     attached: bool,
     diff: Option<DiffStat>,
     pull_request: Option<PullRequest>,
+    permission_prompt: Option<PermissionPrompt>,
 }
 
 impl SessionSummary {
@@ -22,6 +24,7 @@ impl SessionSummary {
             attached,
             diff: None,
             pull_request: None,
+            permission_prompt: None,
         }
     }
 
@@ -33,6 +36,14 @@ impl SessionSummary {
             attached,
             diff: None,
             pull_request: None,
+            permission_prompt: None,
+        }
+    }
+
+    pub fn with_permission_prompt(self, permission_prompt: PermissionPrompt) -> Self {
+        Self {
+            permission_prompt: Some(permission_prompt),
+            ..self
         }
     }
 
@@ -104,6 +115,10 @@ impl SessionSummary {
 
     pub fn pull_request(&self) -> Option<&PullRequest> {
         self.pull_request.as_ref()
+    }
+
+    pub fn permission_prompt(&self) -> Option<&PermissionPrompt> {
+        self.permission_prompt.as_ref()
     }
 }
 

@@ -45,6 +45,9 @@ impl<'a> ListReport<'a> {
             branch: metadata.map(|metadata| metadata.branch().to_string()),
             diff: self.diff(row).map(DiffEntry::from_stat),
             name: row.name().to_string(),
+            prompt: row
+                .permission_prompt()
+                .map(|permission_prompt| permission_prompt.line().to_string()),
             repo: metadata.map(|metadata| metadata.repo_name().to_string()),
             state: row.state().label(),
             worktree: metadata.map(|metadata| metadata.worktree_path().display().to_string()),
@@ -80,6 +83,7 @@ struct ListEntry {
     branch: Option<String>,
     diff: Option<DiffEntry>,
     name: String,
+    prompt: Option<String>,
     repo: Option<String>,
     state: &'static str,
     worktree: Option<String>,

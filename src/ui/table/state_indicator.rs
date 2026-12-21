@@ -21,7 +21,7 @@ impl StateIndicator {
                 let frame = self.tick % Self::SPINNER.len() as u64;
                 Self::SPINNER[usize::try_from(frame).unwrap_or(0)]
             }
-            SessionState::Waiting => '●',
+            SessionState::Waiting | SessionState::AwaitingPermission => '●',
             SessionState::Exited => '✗',
             SessionState::Stopped => '○',
             SessionState::Unmanaged => '?',

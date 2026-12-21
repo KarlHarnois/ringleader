@@ -35,6 +35,33 @@ impl SessionMonitor {
         Ok(self.multiplexer.observe_all()?)
     }
 
+    pub fn observe_all_with_permission_prompts(
+        &self,
+    ) -> Result<Vec<SessionObservation>, ServiceError> {
+        let observations = self.observe_all()?;
+        Ok(observations
+            .into_iter()
+            .map(|observation| self.with_permission_prompt(observation))
+            .collect())
+    }
+
+    fn with_permission_prompt(&self, observation: SessionObservation) -> SessionObservation {
+        if !observation.shows_a_live_agent() {
+            return observation;
+        }
+        match self.multiplexer.permission_prompt(observation.tmux_name()) {
+            Ok(Some(permission_prompt)) => observation.with_permission_prompt(permission_prompt),
+            Ok(None) => observation,
+            Err(error) => {
+                log::warn!(
+                    "could not look for a permission prompt in {}: {error}",
+                    observation.tmux_name()
+                );
+                observation
+            }
+        }
+    }
+
     pub fn start_observing(&self) -> Pending<Vec<SessionObservation>> {
         let multiplexer = Arc::clone(&self.multiplexer);
         Pending::start(move || Ok(multiplexer.observe_all()?))
@@ -145,9 +172,10 @@ mod tests {
 
     use crate::application::ports::{MultiplexerError, StartPoint};
     use crate::domain::{
-        BaseBranch, BaseBranchLadder, Branch, Config, DiffStat, Repo, RepoName, SessionSize,
+        BaseBranch, BaseBranchLadder, Branch, Config, DiffStat, PermissionPrompt, Repo, RepoName,
+        Session, SessionObservation, SessionSize, SessionState, SessionSummary,
     };
-    use crate::test_support::{FakeMultiplexer, FakeWorkspace, ServiceFixture};
+    use crate::test_support::{FakeMultiplexer, FakeWorkspace, LogCapture, ServiceFixture};
 
     struct MonitorFixture;
 
@@ -355,5 +383,78 @@ mod tests {
             MonitorFixture::branch_lookups(&fixture).last(),
             MonitorFixture::configured_lookups().last()
         );
+    }
+
+    struct PromptFixture;
+
+    impl PromptFixture {
+        const LINE: &'static str = "Do you want to proceed?";
+
+        fn with(observe: fn(&Session) -> SessionObservation) -> ServiceFixture {
+            let session = ServiceFixture::session("fix-auth");
+            let multiplexer = FakeMultiplexer::new()
+                .with_live(observe(&session))
+                .with_permission_prompt(session.tmux_name(), Self::LINE);
+            ServiceFixture::new()
+                .with_sessions(std::slice::from_ref(&session))
+                .with_multiplexer(multiplexer)
+        }
+
+        fn only_row(fixture: &ServiceFixture) -> SessionSummary {
+            let rows = fixture.service().observe_with_permission_prompts().unwrap();
+            rows.into_iter().next().unwrap()
+        }
+
+        fn asked(fixture: &ServiceFixture) -> bool {
+            let calls = fixture.multiplexer().calls();
+            calls
+                .iter()
+                .any(|call| call.starts_with("permission_prompt"))
+        }
+    }
+
+    #[test]
+    fn a_live_agent_on_a_permission_prompt_awaits_permission_with_its_line() {
+        let fixture = PromptFixture::with(ServiceFixture::waiting);
+
+        let row = PromptFixture::only_row(&fixture);
+
+        assert_eq!(row.state(), SessionState::AwaitingPermission);
+        assert_eq!(
+            row.permission_prompt().map(PermissionPrompt::line),
+            Some(PromptFixture::LINE)
+        );
+    }
+
+    #[test]
+    fn an_exited_agent_is_never_asked_for_a_permission_prompt() {
+        let fixture = PromptFixture::with(ServiceFixture::exited);
+
+        PromptFixture::only_row(&fixture);
+
+        assert!(!PromptFixture::asked(&fixture));
+    }
+
+    #[test]
+    fn a_failed_permission_prompt_lookup_leaves_the_session_waiting_and_logs_it() {
+        let session = ServiceFixture::session("fix-auth");
+        let multiplexer = FakeMultiplexer::new()
+            .with_live(ServiceFixture::waiting(&session))
+            .failing(
+                "permission_prompt",
+                MultiplexerError::NoAgentPane {
+                    tmux_name: "ringleader-fix-auth".to_string(),
+                },
+            );
+        let fixture = ServiceFixture::new()
+            .with_sessions(std::slice::from_ref(&session))
+            .with_multiplexer(multiplexer);
+        let logs = LogCapture::installed();
+        let before = logs.count_containing("could not look for a permission prompt");
+
+        let row = PromptFixture::only_row(&fixture);
+
+        assert_eq!(row.state(), SessionState::Waiting);
+        assert!(logs.count_containing("could not look for a permission prompt") > before);
     }
 }

@@ -1,3 +1,4 @@
+pub mod permission_prompt;
 pub mod prompt;
 pub mod session;
 pub mod session_classifier;

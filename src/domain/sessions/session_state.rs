@@ -2,15 +2,17 @@
 pub enum SessionState {
     Working,
     Waiting,
+    AwaitingPermission,
     Exited,
     Stopped,
     Unmanaged,
 }
 
 impl SessionState {
-    pub const ALL: [SessionState; 5] = [
+    pub const ALL: [SessionState; 6] = [
         SessionState::Working,
         SessionState::Waiting,
+        SessionState::AwaitingPermission,
         SessionState::Exited,
         SessionState::Stopped,
         SessionState::Unmanaged,
@@ -21,7 +23,10 @@ impl SessionState {
     }
 
     pub fn runs_agent(self) -> bool {
-        matches!(self, SessionState::Working | SessionState::Waiting)
+        matches!(
+            self,
+            SessionState::Working | SessionState::Waiting | SessionState::AwaitingPermission
+        )
     }
 
     pub fn allows_restart(self) -> bool {
@@ -29,13 +34,17 @@ impl SessionState {
     }
 
     pub fn allows_stop(self) -> bool {
-        matches!(self, SessionState::Waiting | SessionState::Exited)
+        matches!(
+            self,
+            SessionState::Waiting | SessionState::AwaitingPermission | SessionState::Exited
+        )
     }
 
     pub fn label(self) -> &'static str {
         match self {
             SessionState::Working => "working",
             SessionState::Waiting => "waiting",
+            SessionState::AwaitingPermission => "prompt",
             SessionState::Exited => "exited",
             SessionState::Stopped => "stopped",
             SessionState::Unmanaged => "unmanaged",
@@ -49,13 +58,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_working_and_waiting_run_the_agent() {
+    fn only_working_waiting_and_awaiting_permission_run_the_agent() {
         let running: Vec<SessionState> = SessionState::ALL
             .into_iter()
             .filter(|state| state.runs_agent())
             .collect();
 
-        assert_eq!(running, [Working, Waiting]);
+        assert_eq!(running, [Working, Waiting, AwaitingPermission]);
     }
 
     #[test]
@@ -69,13 +78,13 @@ mod tests {
     }
 
     #[test]
-    fn only_waiting_and_exited_allow_stop_because_stopping_a_working_agent_drops_its_turn() {
+    fn only_idle_and_exited_agents_allow_stop_because_stopping_a_working_agent_drops_its_turn() {
         let stoppable: Vec<SessionState> = SessionState::ALL
             .into_iter()
             .filter(|state| state.allows_stop())
             .collect();
 
-        assert_eq!(stoppable, [Waiting, Exited]);
+        assert_eq!(stoppable, [Waiting, AwaitingPermission, Exited]);
     }
 
     #[test]
@@ -104,13 +113,27 @@ mod tests {
 
         assert_eq!(
             labels,
-            ["working", "waiting", "exited", "stopped", "unmanaged"]
+            [
+                "working",
+                "waiting",
+                "prompt",
+                "exited",
+                "stopped",
+                "unmanaged"
+            ]
         );
     }
 
     #[test]
     fn states_sort_by_display_priority() {
-        let mut states = vec![Unmanaged, Stopped, Waiting, Exited, Working];
+        let mut states = vec![
+            Unmanaged,
+            Stopped,
+            AwaitingPermission,
+            Waiting,
+            Exited,
+            Working,
+        ];
 
         states.sort();
 

@@ -21,6 +21,8 @@ impl SessionClassifier {
             SessionState::Unmanaged
         } else if observation.pane_dead() {
             SessionState::Exited
+        } else if observation.permission_prompt().is_some() {
+            SessionState::AwaitingPermission
         } else if self.is_recently_active(observation, now) {
             SessionState::Working
         } else {
@@ -40,6 +42,7 @@ mod tests {
 
     use super::*;
     use crate::domain::AgentPane;
+    use crate::domain::PermissionPrompt;
     use crate::domain::RepoName;
     use crate::domain::TmuxAddress;
     use crate::domain::{SessionMetadata, SessionRepo, SessionWorktree};
@@ -63,6 +66,11 @@ mod tests {
             SessionObservation::new(tmux, NOW - 600).with_agent_pane(agent_pane)
         }
 
+        fn at_permission_prompt(agent_pane: AgentPane) -> SessionObservation {
+            let permission_prompt = PermissionPrompt::new("Do you want to proceed?");
+            Self::managed(agent_pane).with_permission_prompt(permission_prompt)
+        }
+
         fn metadata() -> SessionMetadata {
             SessionMetadata::new(
                 SessionRepo::new(
@@ -77,6 +85,36 @@ mod tests {
                 "claude",
             )
         }
+    }
+
+    #[test]
+    fn an_idle_agent_on_a_permission_prompt_awaits_permission() {
+        let observation = ClassifierFixture::at_permission_prompt(AgentPane::live(NOW - 600));
+
+        assert_eq!(
+            ClassifierFixture::classify(&observation),
+            SessionState::AwaitingPermission
+        );
+    }
+
+    #[test]
+    fn a_permission_prompt_wins_over_fresh_activity_because_the_dialog_still_blocks_the_agent() {
+        let observation = ClassifierFixture::at_permission_prompt(AgentPane::live(NOW));
+
+        assert_eq!(
+            ClassifierFixture::classify(&observation),
+            SessionState::AwaitingPermission
+        );
+    }
+
+    #[test]
+    fn a_dead_pane_is_exited_even_with_a_permission_prompt_on_screen() {
+        let observation = ClassifierFixture::at_permission_prompt(AgentPane::dead(NOW));
+
+        assert_eq!(
+            ClassifierFixture::classify(&observation),
+            SessionState::Exited
+        );
     }
 
     #[test]

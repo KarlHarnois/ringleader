@@ -32,7 +32,7 @@ impl<'a> SessionCommands<'a> {
     }
 
     pub fn list(&mut self) -> Result<u8, CommandStop> {
-        let rows = self.service.observe()?;
+        let rows = self.service.observe_with_permission_prompts()?;
         let names: Vec<String> = rows
             .iter()
             .filter(|row| row.session().is_some())
@@ -299,6 +299,22 @@ mod tests {
             Self::live().with_scratch_space(FakeScratchSpace::holding_one_retired())
         }
 
+        fn at_permission_prompt(line: &str) -> ServiceFixture {
+            let session = Self::session();
+            Self::live().with_multiplexer(
+                FakeMultiplexer::new()
+                    .with_live(ServiceFixture::waiting(&session))
+                    .with_permission_prompt(session.tmux_name(), line),
+            )
+        }
+
+        fn submitted(harness: &CliHarness) -> Vec<String> {
+            harness
+                .fixture()
+                .multiplexer()
+                .submitted_when_ready("ringleader-fix-auth")
+        }
+
         fn live() -> ServiceFixture {
             let session = Self::session();
             ServiceFixture::new()
@@ -479,6 +495,31 @@ mod tests {
     }
 
     #[test]
+    fn send_to_an_agent_on_a_permission_prompt_exits_three_and_submits_nothing() {
+        let harness = CliHarness::new(CommandFixture::at_permission_prompt(
+            "Do you want to proceed?",
+        ));
+
+        let exit = harness.run(&["send", "fix-auth", "review the diff"]);
+
+        assert_eq!(exit, CliExit::Code(CliExit::CONFLICT));
+        assert!(CommandFixture::submitted(&harness).is_empty());
+    }
+
+    #[test]
+    fn send_to_an_agent_on_a_permission_prompt_names_the_prompt() {
+        let harness = CliHarness::new(CommandFixture::at_permission_prompt(
+            "Do you want to proceed?",
+        ));
+
+        harness.run(&["send", "fix-auth", "review the diff"]);
+
+        assert!(harness.stderr().contains(
+            "session fix-auth waits on a permission prompt or another dialog, \"Do you want to proceed?\""
+        ));
+    }
+
+    #[test]
     fn send_takes_no_lock() {
         let harness = CliHarness::new(CommandFixture::live());
 
@@ -502,6 +543,31 @@ mod tests {
 
         assert_eq!(harness.run(&["list"]), CliExit::Code(0));
         assert!(harness.stdout().starts_with("waiting   fix-auth"));
+    }
+
+    #[test]
+    fn list_shows_an_agent_on_a_permission_prompt_as_prompt() {
+        let harness = CliHarness::new(CommandFixture::at_permission_prompt(
+            "Do you want to create notes.md?",
+        ));
+
+        harness.run(&["list"]);
+
+        assert!(harness.stdout().starts_with("prompt    fix-auth"));
+    }
+
+    #[test]
+    fn list_json_gives_the_permission_prompt_line() {
+        let harness = CliHarness::new(CommandFixture::at_permission_prompt(
+            "Do you want to create notes.md?",
+        ));
+
+        harness.run(&["list", "--json"]);
+
+        let json: serde_json::Value = serde_json::from_str(&harness.stdout()).unwrap();
+        let row = &json["result"]["sessions"][0];
+        assert_eq!(row["state"], "prompt");
+        assert_eq!(row["prompt"], "Do you want to create notes.md?");
     }
 
     struct ListJsonFixture;

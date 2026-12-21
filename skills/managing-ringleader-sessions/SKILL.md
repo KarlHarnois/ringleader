@@ -77,7 +77,7 @@ Never put a secret into a handoff prompt: the prompt lands in the agent's transc
 
 ## Send a prompt to an existing session
 
-1. Find the target in the `result.sessions` of `ringleader list --json`. If its `state` is neither `working` nor `waiting`, tell the user and stop.
+1. Find the target in the `result.sessions` of `ringleader list --json`. If its `state` is `prompt`, its agent waits on a permission prompt or another dialog: tell the user the entry's `prompt` line and stop. If its `state` is neither `working` nor `waiting`, tell the user and stop.
 2. If the target is the current session, stop: a prompt sent there types into this agent's own prompt box.
 3. Write the handoff prompt, per Write a handoff prompt.
 4. Run this command. If the shell tool takes a timeout, give the command at least 90 seconds. The command waits for the target's agent to reach its prompt.

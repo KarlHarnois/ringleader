@@ -77,7 +77,7 @@ Conflicts with existing state include these:
 - a running session
 - a delete that would lose work
 - a held lock
-- a `send` to a stopped session, or to an agent away from its prompt
+- a `send` to a stopped session, or to an agent away from its prompt, such as one on a dialog
 
 Under `--json`, the envelope holds a top-level `error` only when the whole command fails. Its `error.code` is one of these:
 
