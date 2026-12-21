@@ -73,7 +73,21 @@ impl AgentDialog {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::AgentScreens;
+
+    struct AgentScreens;
+
+    impl AgentScreens {
+        const CLAUDE_BASH_PERMISSION: &'static str =
+            include_str!("../../../tests/fixtures/screens/claude-bash-permission.txt");
+        const CLAUDE_WRITE_PERMISSION: &'static str =
+            include_str!("../../../tests/fixtures/screens/claude-write-permission.txt");
+        const CLAUDE_QUESTION: &'static str =
+            include_str!("../../../tests/fixtures/screens/claude-question.txt");
+        const CLAUDE_TRUST: &'static str =
+            include_str!("../../../tests/fixtures/screens/claude-trust.txt");
+        const CLAUDE_WAITING: &'static str =
+            include_str!("../../../tests/fixtures/screens/claude-waiting.txt");
+    }
 
     #[test]
     fn a_claude_bash_permission_prompt_shows_its_question() {
