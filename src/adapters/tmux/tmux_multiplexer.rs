@@ -15,6 +15,7 @@ use super::tmux_listing::TmuxListing;
 use super::tmux_output::TmuxOutput;
 use super::tmux_return_requests::TmuxReturnRequests;
 use super::tmux_scripts::TmuxScripts;
+use super::tmux_sequence::TmuxSequence;
 use crate::adapters::agent_launch::launcher_command::{LauncherCommand, PreparedLaunch};
 use crate::adapters::child_process::foreground_child::ForegroundChild;
 use crate::adapters::host::process_table::ProcessTable;
@@ -177,6 +178,19 @@ impl TmuxMultiplexer {
             AttachTarget::Agent(tmux_name) => self.shown_pane(tmux_name),
             AttachTarget::Shell(window) => Ok(window.clone()),
         }
+    }
+
+    fn capture_with(
+        &self,
+        tmux_name: &str,
+        script: fn(&str) -> TmuxSequence,
+    ) -> Result<String, MultiplexerError> {
+        let pane = self.shown_pane(tmux_name)?;
+        let output = self.tmux.query(&script(&pane))?;
+        if !output.succeeded() && output.stdout().is_empty() {
+            return Err(TmuxError::failed("capture-pane", &output).into());
+        }
+        Ok(output.stdout().to_string())
     }
 
     fn shown_pane(&self, tmux_name: &str) -> Result<String, MultiplexerError> {
@@ -346,12 +360,7 @@ impl Multiplexer for TmuxMultiplexer {
     }
 
     fn capture_pane(&self, tmux_name: &str) -> Result<String, MultiplexerError> {
-        let pane = self.shown_pane(tmux_name)?;
-        let output = self.tmux.query(&TmuxScripts::capture(&pane))?;
-        if !output.succeeded() && output.stdout().is_empty() {
-            return Err(TmuxError::failed("capture-pane", &output).into());
-        }
-        Ok(output.stdout().to_string())
+        self.capture_with(tmux_name, TmuxScripts::capture)
     }
 
     fn fit_agent_window(&self, tmux_name: &str, size: SessionSize) -> Result<(), MultiplexerError> {
@@ -408,7 +417,7 @@ impl Multiplexer for TmuxMultiplexer {
         &self,
         tmux_name: &str,
     ) -> Result<Option<PermissionPrompt>, MultiplexerError> {
-        let screen = self.capture_pane(tmux_name)?;
+        let screen = self.capture_with(tmux_name, TmuxScripts::capture_unwrapped)?;
         let question = AgentDialog::question_on(&screen);
         Ok(question.map(|line| PermissionPrompt::new(&line)))
     }
@@ -484,7 +493,6 @@ mod tests {
     use super::*;
     use crate::adapters::host::process_environment::ProcessEnvironment;
     use crate::adapters::host::system_host_probe::SystemHostProbe;
-    use crate::adapters::tmux::tmux_sequence::TmuxSequence;
     use crate::adapters::{Deadlines, HostProcessTable};
     use crate::application::ports::HostProbe;
     use crate::domain::{
@@ -1502,6 +1510,33 @@ mod tests {
         });
 
         assert!(captured);
+    }
+
+    #[test]
+    fn a_question_wrapped_across_rows_reads_as_one_line() {
+        const QUESTION: &str = "Should the migration keep the legacy user_settings table around for rollback, or drop it now, and should the cleanup run in the same deploy?";
+        let fixture = MultiplexerFixture::with_holder();
+        let script = format!(
+            "printf '────\\n{QUESTION}\\n❯ 1. Keep it\\n  2. Drop it\\nEsc to cancel\\n'; sleep 30"
+        );
+        let multiplexer = TmuxMultiplexer::new(
+            fixture.server.command(),
+            fixture
+                .server
+                .launcher(["sh", "-c", &script, "--"].map(OsString::from).to_vec()),
+            fixture.server.process_table(),
+        );
+        multiplexer
+            .create_session(&fixture.spec("fix-auth").sized(SessionSize::new(60, 20)))
+            .unwrap();
+
+        let read = fixture.server.wait_for(|| {
+            multiplexer
+                .permission_prompt("ringleader-fix-auth")
+                .is_ok_and(|prompt| prompt.is_some_and(|prompt| prompt.line() == QUESTION))
+        });
+
+        assert!(read);
     }
 
     #[test]

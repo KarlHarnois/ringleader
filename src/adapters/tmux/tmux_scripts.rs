@@ -226,6 +226,10 @@ impl TmuxScripts {
         TmuxSequence::new().command(["capture-pane", "-e", "-p", "-t", pane])
     }
 
+    pub fn capture_unwrapped(pane: &str) -> TmuxSequence {
+        TmuxSequence::new().command(["capture-pane", "-J", "-p", "-t", pane])
+    }
+
     pub fn fit_window(pane: &str, size: SessionSize) -> TmuxSequence {
         Self::resized_for_clients(
             TmuxSequence::new().command(Self::window_size(pane)),
