@@ -243,7 +243,7 @@ impl SessionAccess {
             return Ok(());
         };
         Err(ServiceError::Conflict(format!(
-            "session {} waits on a permission prompt, \"{}\", answer it in the session before sending a prompt",
+            "session {} waits on a permission prompt or another dialog, \"{}\", answer it in the session before sending a prompt",
             session.name(),
             permission_prompt.line()
         )))

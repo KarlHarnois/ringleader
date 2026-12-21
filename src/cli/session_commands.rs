@@ -515,7 +515,7 @@ mod tests {
         harness.run(&["send", "fix-auth", "review the diff"]);
 
         assert!(harness.stderr().contains(
-            "session fix-auth waits on a permission prompt, \"Do you want to proceed?\""
+            "session fix-auth waits on a permission prompt or another dialog, \"Do you want to proceed?\""
         ));
     }
 
