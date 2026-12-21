@@ -34,7 +34,10 @@ impl SessionState {
     }
 
     pub fn allows_stop(self) -> bool {
-        matches!(self, SessionState::Waiting | SessionState::Exited)
+        matches!(
+            self,
+            SessionState::Waiting | SessionState::AwaitingPermission | SessionState::Exited
+        )
     }
 
     pub fn label(self) -> &'static str {
@@ -75,13 +78,13 @@ mod tests {
     }
 
     #[test]
-    fn only_waiting_and_exited_allow_stop_because_stopping_a_working_agent_drops_its_turn() {
+    fn only_idle_and_exited_agents_allow_stop_because_stopping_a_working_agent_drops_its_turn() {
         let stoppable: Vec<SessionState> = SessionState::ALL
             .into_iter()
             .filter(|state| state.allows_stop())
             .collect();
 
-        assert_eq!(stoppable, [Waiting, Exited]);
+        assert_eq!(stoppable, [Waiting, AwaitingPermission, Exited]);
     }
 
     #[test]
