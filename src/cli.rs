@@ -89,7 +89,7 @@ enum CliCommand {
     Attach(NameArgs),
     #[command(
         about = "Type a prompt into a running session's agent and submit it",
-        after_help = "Exits 3 and types nothing if the session is stopped or exited, if its agent waits on a permission prompt (state `prompt` in `ringleader list`), or if its agent stays away from its input prompt."
+        after_help = "Exits 3 and types nothing if the session is stopped or exited, if its agent waits on a permission prompt or another dialog (state `prompt` in `ringleader list`), or if its agent stays away from its input prompt."
     )]
     Send(SendArgs),
     #[command(about = "Rename a session and the branch made for it")]
