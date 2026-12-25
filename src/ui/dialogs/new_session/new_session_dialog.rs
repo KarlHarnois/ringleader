@@ -42,7 +42,7 @@ impl NewSessionDialog {
         Self {
             name: TextField::new(FieldKind::Name),
             repos: RepoPicker::open(service, preferred_repo),
-            mode: Self::starting_mode(&agents),
+            mode: AgentMode::default(),
             agents,
             prompt: PromptField::default(),
             focus: NewSessionField::Repo,
@@ -58,17 +58,6 @@ impl NewSessionDialog {
         Self {
             creation: |request| BlockingOperation::Create(CreateStep::Attach(request)),
             ..self
-        }
-    }
-
-    fn starting_mode(agents: &AgentPicker) -> AgentMode {
-        let agent_has_plan_mode = agents
-            .selected()
-            .is_ok_and(|agent| agent.supports(AgentMode::Plan));
-        if agent_has_plan_mode {
-            AgentMode::Plan
-        } else {
-            AgentMode::Build
         }
     }
 
@@ -271,7 +260,7 @@ mod tests {
         const SEARCH_HINTS: &'static str =
             "Type to search · ↑ ↓ Ctrl-J Ctrl-K choose · Enter pick · Esc back";
         const DEFAULT_SETTINGS: &'static str =
-            "  plan mode (Alt-j) · claude (Alt-k) · new worktree (Alt-l)";
+            "  build mode (Alt-j) · claude (Alt-k) · new worktree (Alt-l)";
         const RULE: &'static str = "─";
         const EMPTY_PROMPT_ROW: &'static str = "❯";
         const TEXT_INDENT: usize = 2;
@@ -765,7 +754,6 @@ mod tests {
             DialogFixture::submitted(step),
             CreateRequest::new("fix-auth", ServiceFixture::repo())
                 .with_agent("claude")
-                .with_mode(AgentMode::Plan)
                 .with_prompt("fix the tests")
         );
     }
@@ -897,7 +885,7 @@ mod tests {
 
         assert!(
             DialogFixture::text(&dialog)
-                .contains("\n  plan mode (Alt-j) · opencode (Alt-k) · new worktree (Alt-l)\n")
+                .contains("\n  build mode (Alt-j) · opencode (Alt-k) · new worktree (Alt-l)\n")
         );
     }
 
@@ -967,7 +955,6 @@ mod tests {
             DialogFixture::submitted(step),
             CreateRequest::new("fix-auth", ServiceFixture::repo())
                 .with_agent("claude")
-                .with_mode(AgentMode::Plan)
                 .with_prompt("")
         );
     }
@@ -1225,11 +1212,11 @@ mod tests {
 
         let request = DialogFixture::submitted(step);
         assert_eq!(request.prompt(), "fix");
-        assert_eq!(request.mode(), AgentMode::Build);
+        assert_eq!(request.mode(), AgentMode::Plan);
     }
 
     #[test]
-    fn a_new_session_starts_in_plan_mode_when_the_agent_has_plan_args() {
+    fn a_new_session_starts_in_build_mode_when_the_agent_has_plan_args() {
         let (dialog, _service) = DialogFixture::opened_on_name(&DialogFixture::launched_in_repo());
 
         assert!(
@@ -1239,7 +1226,7 @@ mod tests {
     }
 
     #[test]
-    fn alt_j_shows_build_mode() {
+    fn alt_j_shows_plan_mode() {
         let (mut dialog, service) =
             DialogFixture::opened_on_name(&DialogFixture::launched_in_repo());
 
@@ -1247,7 +1234,7 @@ mod tests {
 
         assert!(
             DialogFixture::text(&dialog)
-                .contains("\n  build mode (Alt-j) · claude (Alt-k) · new worktree (Alt-l)\n")
+                .contains("\n  plan mode (Alt-j) · claude (Alt-k) · new worktree (Alt-l)\n")
         );
     }
 
@@ -1258,18 +1245,18 @@ mod tests {
 
         DialogFixture::press(&mut dialog, &service, KeyCode::BackTab);
 
-        assert!(DialogFixture::text(&dialog).contains("build mode (Alt-j)"));
+        assert!(DialogFixture::text(&dialog).contains("plan mode (Alt-j)"));
     }
 
     #[test]
-    fn a_second_alt_j_goes_back_to_plan_mode() {
+    fn a_second_alt_j_goes_back_to_build_mode() {
         let (mut dialog, service) =
             DialogFixture::opened_on_name(&DialogFixture::launched_in_repo());
 
         DialogFixture::toggle_mode(&mut dialog, &service);
         DialogFixture::toggle_mode(&mut dialog, &service);
 
-        assert!(DialogFixture::text(&dialog).contains("plan mode (Alt-j)"));
+        assert!(DialogFixture::text(&dialog).contains("build mode (Alt-j)"));
     }
 
     #[test]
@@ -1349,7 +1336,6 @@ mod tests {
             CreateRequest::new("fix-auth", ServiceFixture::repo())
                 .with_agent("claude")
                 .with_checkout(Checkout::Main)
-                .with_mode(AgentMode::Plan)
         );
     }
 
@@ -1386,11 +1372,11 @@ mod tests {
 
         let shown = DialogFixture::text(&dialog);
         assert!(shown.contains("Find: gate█"));
-        assert!(shown.contains("build mode (Alt-j)"));
+        assert!(shown.contains("plan mode (Alt-j)"));
     }
 
     #[test]
-    fn create_after_alt_j_asks_for_build_mode() {
+    fn create_after_alt_j_asks_for_plan_mode() {
         let (mut dialog, service) =
             DialogFixture::focused_on_prompt(&DialogFixture::launched_in_repo());
 
@@ -1399,7 +1385,9 @@ mod tests {
 
         assert_eq!(
             DialogFixture::submitted(step),
-            CreateRequest::new("fix-auth", ServiceFixture::repo()).with_agent("claude")
+            CreateRequest::new("fix-auth", ServiceFixture::repo())
+                .with_agent("claude")
+                .with_mode(AgentMode::Plan)
         );
     }
 
@@ -1435,6 +1423,7 @@ mod tests {
             .with_config(ServiceFixture::config().with_agents(agents));
         let (mut dialog, service) = DialogFixture::opened_on_name(&fixture);
 
+        DialogFixture::toggle_mode(&mut dialog, &service);
         DialogFixture::cycle_agent(&mut dialog, &service);
 
         assert!(DialogFixture::text(&dialog).contains("plan mode, no plan_args (Alt-j)"));
@@ -2006,7 +1995,7 @@ mod tests {
 
         let shown = DialogFixture::text_at(&dialog, rows_without_the_repo);
         assert!(shown.contains(&format!(
-            "{}\n  build mode (Alt-j) · claude (Alt-k) · new worktree (Alt-l)\n",
+            "{}\n  plan mode (Alt-j) · claude (Alt-k) · new worktree (Alt-l)\n",
             DialogFixture::rule(DialogFixture::PANEL_WIDTH)
         )));
     }
@@ -2084,7 +2073,7 @@ mod tests {
 
         let request = DialogFixture::submitted(step);
         assert_eq!(request.prompt(), "fix");
-        assert_eq!(request.mode(), AgentMode::Build);
+        assert_eq!(request.mode(), AgentMode::Plan);
     }
 
     #[test]
@@ -2124,7 +2113,7 @@ mod tests {
             CreateRequest::new("fix-auth", ServiceFixture::repo())
                 .with_agent("opencode")
                 .with_checkout(Checkout::Main)
-                .with_mode(AgentMode::Build)
+                .with_mode(AgentMode::Plan)
                 .with_prompt("fix")
         );
     }
@@ -2140,7 +2129,7 @@ mod tests {
         let shown = DialogFixture::text(&dialog);
         assert!(shown.contains("Find: gate█"));
         assert!(
-            shown.contains("\n  build mode (Alt-j) · opencode (Alt-k) · main checkout (Alt-l)\n")
+            shown.contains("\n  plan mode (Alt-j) · opencode (Alt-k) · main checkout (Alt-l)\n")
         );
     }
 
@@ -2151,6 +2140,7 @@ mod tests {
             .with_config(ServiceFixture::config().with_agents(agents));
         let (mut dialog, service) = DialogFixture::opened_on_name(&fixture);
 
+        DialogFixture::toggle_mode(&mut dialog, &service);
         DialogFixture::cycle_agent(&mut dialog, &service);
 
         assert_eq!(
@@ -2166,6 +2156,7 @@ mod tests {
             .with_config(ServiceFixture::config().with_agents(agents));
         let (mut dialog, service) = DialogFixture::opened_on_name(&fixture);
 
+        DialogFixture::toggle_mode(&mut dialog, &service);
         DialogFixture::cycle_agent(&mut dialog, &service);
 
         assert!(DialogFixture::text(&dialog).contains("(Alt-k)\n  new worktree (Alt-l)\n"));
@@ -2178,7 +2169,7 @@ mod tests {
         assert_eq!(
             DialogFixture::compact_text(&dialog),
             format!(
-                "R example-project\nN █\n{}\n{}\n{}\n  plan mode (Alt-j) · claude (Alt-k)\n  new worktree (Alt-l)\n{}",
+                "R example-project\nN █\n{}\n{}\n{}\n  build mode (Alt-j) · claude (Alt-k)\n  new worktree (Alt-l)\n{}",
                 DialogFixture::rule(DialogFixture::COMPACT_PANEL_WIDTH),
                 DialogFixture::EMPTY_PROMPT_ROW,
                 DialogFixture::rule(DialogFixture::COMPACT_PANEL_WIDTH),
